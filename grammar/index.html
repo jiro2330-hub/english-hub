@@ -325,6 +325,10 @@ table.notes td.qq{font-family:var(--serif);font-size:1.0625rem;line-height:1.5}
 .drive-frame{width:100%;aspect-ratio:4/3;max-height:68vh;border-radius:18px;overflow:hidden;background:#000}
 .drive-frame iframe{width:100%;height:100%;border:0;display:block}
 .drive-note{font-size:.8125rem;margin:10px 0 0}
+.drive-open{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;aspect-ratio:16/9;max-height:60vh;border-radius:18px;background:linear-gradient(135deg,#1e2235,#2c3354);color:#fff;text-decoration:none;text-align:center;padding:20px}
+.drive-open .play{width:72px;height:72px;border-radius:50%;background:#fff;color:#1e2235;display:flex;align-items:center;justify-content:center;font-size:1.75rem;padding-left:5px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.drive-open b{font-size:1.125rem}
+.drive-open span{font-size:.8125rem;opacity:.75}
 .vmark-form input[data-vm-time]{flex:0 0 5.5em;min-width:0}
 .vid-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-top:14px;flex-wrap:wrap}
 .vid-msg{background:var(--wrong-soft);color:var(--wrong);border-radius:14px;padding:12px 14px;margin:0}
@@ -1771,6 +1775,8 @@ const lecturesFor = n => LECS.filter(l => n >= l.units[0] && n <= l.units[1]);
 const lecSrc = l => encodeURI((l.dir || window.LECTURE_DIR || "") + l.file);
 /* PC에서 파일로 열면 PC의 영상, 웹(GitHub Pages)에서 열면 Google 드라이브 영상 */
 const ON_WEB = location.protocol !== "file:";
+/* 사파리(아이패드·아이폰·맥)는 다른 사이트 안에 끼운 드라이브 화면에 로그인 정보를 넘기지 않아 '나만 보기' 영상이 400 오류가 남 → 새 창으로 열기 */
+const NO_EMBED = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (/Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/.test(navigator.userAgent));
 const driveId = l => String(((window.DRIVE_VIDEOS || {})[l.file]) || "").trim();
 const parseClock = s => { const m = String(s).trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : NaN; };
 const unitRange = l => l.units[0] === l.units[1] ? uL(l.units[0]) : `${uL(l.units[0])}–${uNo(l.units[1])}`;
@@ -1780,6 +1786,8 @@ function playerHTML(l, others, viaDrive){
   const pos = S.vpos[l.file], drive = !!(viaDrive || ON_WEB), id = driveId(l);
   const media = !drive ? `<video controls preload="metadata" playsinline src="${lecSrc(l)}"></video>
     <p class="vid-msg" hidden>영상을 열지 못했어요. <b>${esc((l.dir || window.LECTURE_DIR || "").replace(/\//g, "\\"))}${l.file}</b> 파일이 있는지 확인해 주세요.</p>`
+    : id && NO_EMBED ? `<a class="drive-open" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener"><div class="play">▶</div><b>Google 드라이브에서 재생</b><span>강의 ${l.no} · 새 창(또는 드라이브 앱)으로 열려요</span></a>
+    <p class="muted drive-note">아이패드·아이폰 사파리는 앱 안에 드라이브 영상을 넣으면 보안 때문에 재생이 막혀서 새 창으로 열어요. 본인 Google 계정으로 로그인돼 있어야 해요. 다 본 뒤 이 화면으로 돌아와 '시청 완료'를 눌러 주세요.</p>`
     : id ? `<div class="drive-frame"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" allow="autoplay; fullscreen" allowfullscreen title="강의 ${l.no}"></iframe></div>
     <p class="muted drive-note">Google 드라이브 영상이에요. 본인 Google 계정으로 로그인돼 있어야 재생돼요. 안 나오면 <a href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">드라이브에서 열기</a>. 재생 속도와 구간 이동은 드라이브 플레이어에서 직접 해 주세요.</p>`
     : `<p class="vid-msg">이 강의는 아직 Google 드라이브에 연결되지 않았어요. <b>data/drive.js</b>에 ${l.file}의 파일 ID를 넣어 주세요.</p>`;
