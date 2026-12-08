@@ -5,7 +5,7 @@
 (function () {
   if (typeof playerHTML !== "function" || typeof bindPlayer !== "function") return;
 
-  const CLIENT_ID = "442464508828-iupcp1ldmlfpccav0h92qkbm6soscit7.apps.googleusercontent.com";
+  const CLIENT_ID = "442464508828-erhni6f3745oje4kpsp3vo65kjkn328h.apps.googleusercontent.com";
   const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
   const TK = "gdrive.token", RET = "gdrive.return", META = "gdrive.videos";
   const ls = {
