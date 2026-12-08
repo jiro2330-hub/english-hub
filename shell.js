@@ -7,6 +7,18 @@ const DAY = 864e5;
 const dkey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const readLS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
 
+// 문법 강의 영상용 구글 로그인에서 돌아온 경우: 주소 # 뒤의 토큰을 저장하고 문법 탭으로
+(function () {
+  const h = location.hash;
+  if (!/[#&](access_token|error)=/.test(h)) return;
+  const p = new URLSearchParams(h.slice(1));
+  try {
+    if (p.get("access_token")) localStorage.setItem("gdrive.token", JSON.stringify({ t: p.get("access_token"), exp: Date.now() + ((+p.get("expires_in") || 3600) - 60) * 1000 }));
+    else { localStorage.setItem("gdrive.err", JSON.stringify(p.get("error"))); }
+  } catch (e) {}
+  history.replaceState(null, "", location.pathname + location.search + "#" + (p.get("state") || "grammar"));
+})();
+
 const KEY = "eng.shell.v1";
 const ST = Object.assign({ days: {}, lookup: true, last: "home", hint: false }, readLS(KEY, {}));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} };
