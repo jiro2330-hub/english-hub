@@ -175,32 +175,65 @@
   let CUR = null; // { v, file, url, title, route }
   const MB = document.createElement("div");
   MB.className = "lv-mini"; MB.hidden = true;
-  MB.innerHTML = `<div class="lv-mini-bar"><span class="lv-mini-t"></span><button data-lv-big title="크게 보기" aria-label="크게 보기">⤢</button><button data-lv-x title="닫기" aria-label="닫기">✕</button></div><div class="lv-mini-v"></div>`;
+  MB.innerHTML = `<div class="lv-mini-bar" title="끌어서 옮기기"><span class="lv-grip" aria-hidden="true">⠿</span><span class="lv-mini-t"></span><button data-lv-size title="2배로 키우기" aria-label="2배로 키우기">2×</button><button data-lv-big title="강의 화면으로" aria-label="강의 화면으로">⤢</button><button data-lv-x title="닫기" aria-label="닫기">✕</button></div><div class="lv-mini-v"></div>`;
   document.body.appendChild(MB);
-  let corner = ls.get("gdrive.corner") || "br";
-  MB.dataset.c = corner;
+  // 크기(기본·2배)와 위치(놓은 자리)를 기억
+  const MS = Object.assign({ big: false, x: null, y: null }, ls.get("gdrive.mini") || {});
+  const saveMS = () => ls.set("gdrive.mini", { big: MS.big, x: MS.x, y: MS.y });
+  const baseW = () => innerWidth <= 900 ? Math.min(300, innerWidth * 0.62) : Math.min(340, innerWidth * 0.46);
+  function layout() {
+    const w = MS.big ? Math.min(baseW() * 2, innerWidth - 24) : baseW();
+    MB.style.width = Math.round(w) + "px";
+    const sb = MB.querySelector("[data-lv-size]");
+    sb.textContent = MS.big ? "1×" : "2×";
+    sb.title = sb.ariaLabel = MS.big ? "원래 크기로" : "2배로 키우기";
+    if (MS.x == null) { MB.classList.remove("free"); MB.style.left = MB.style.top = ""; return; }
+    // 화면 밖으로 나가지 않게 맞춤
+    const r = MB.getBoundingClientRect(), h = r.height || w * 0.75 + 40;
+    MS.x = Math.max(8, Math.min(MS.x, innerWidth - w - 8));
+    MS.y = Math.max(8, Math.min(MS.y, innerHeight - h - 8));
+    MB.classList.add("free");
+    MB.style.left = MS.x + "px"; MB.style.top = MS.y + "px";
+  }
   function openMini() {
     MB.querySelector(".lv-mini-v").appendChild(CUR.v);
     MB.querySelector(".lv-mini-t").textContent = CUR.title;
     MB.hidden = false;
+    layout();
   }
+  MB.querySelector("[data-lv-size]").onclick = () => {
+    const r = MB.getBoundingClientRect();
+    MS.big = !MS.big;
+    if (MS.x != null) { // 오른쪽·아래 끝을 기준으로 커지게 (화면 밖으로 밀려나지 않게)
+      const w2 = MS.big ? Math.min(baseW() * 2, innerWidth - 24) : baseW();
+      MS.x = r.right - w2; MS.y = r.bottom - (w2 * 0.75 + (r.height - r.width * 0.75));
+    }
+    layout(); saveMS();
+  };
+  addEventListener("resize", () => { if (!MB.hidden) layout(); });
   function closeMini(stop) {
     MB.hidden = true;
     if (stop && CUR) { try { CUR.v.pause(); } catch (e) {} CUR.v.remove(); URL.revokeObjectURL(CUR.url); CUR = null; }
   }
   MB.querySelector("[data-lv-big]").onclick = () => { if (CUR) go(CUR.route); };
   MB.querySelector("[data-lv-x]").onclick = () => closeMini(true);
-  // 제목 줄을 끌어서 네 귀퉁이 중 가까운 곳으로
+  // 제목 줄을 끌어서 원하는 자리로 (놓은 자리에 그대로 머묾)
   (function drag() {
     const bar = MB.querySelector(".lv-mini-bar"); let st = null;
-    bar.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; const r = MB.getBoundingClientRect(); st = { dx: e.clientX - r.left, dy: e.clientY - r.top }; bar.setPointerCapture(e.pointerId); MB.classList.add("drag"); });
-    bar.addEventListener("pointermove", e => { if (!st) return; MB.style.left = (e.clientX - st.dx) + "px"; MB.style.top = (e.clientY - st.dy) + "px"; MB.style.right = MB.style.bottom = "auto"; });
-    const end = e => {
-      if (!st) return; st = null; MB.classList.remove("drag");
-      const r = MB.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      corner = (cy < innerHeight / 2 ? "t" : "b") + (cx < innerWidth / 2 ? "l" : "r");
-      MB.style.left = MB.style.top = MB.style.right = MB.style.bottom = ""; MB.dataset.c = corner; ls.set("gdrive.corner", corner);
-    };
+    bar.addEventListener("pointerdown", e => {
+      if (e.target.closest("button")) return;
+      const r = MB.getBoundingClientRect();
+      st = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      bar.setPointerCapture(e.pointerId); MB.classList.add("drag", "free");
+      MB.style.left = r.left + "px"; MB.style.top = r.top + "px";
+      e.preventDefault();
+    });
+    bar.addEventListener("pointermove", e => {
+      if (!st) return;
+      MS.x = e.clientX - st.dx; MS.y = e.clientY - st.dy;
+      MB.style.left = MS.x + "px"; MB.style.top = MS.y + "px";
+    });
+    const end = () => { if (!st) return; st = null; MB.classList.remove("drag"); layout(); saveMS(); };
     bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
   })();
 
@@ -264,17 +297,16 @@
 .lv-prog.err span{color:#d6455d}
 .lv-saved{font-size:.8125rem;margin:10px 0 0}
 .lv-badge{font-size:.75rem;font-weight:700;color:var(--muted)}
-.lv-mini{position:fixed;z-index:1000;width:min(340px,46vw);background:#000;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(10,12,30,.4);touch-action:none}
-.lv-mini[data-c="br"]{right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
-.lv-mini[data-c="bl"]{left:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
-.lv-mini[data-c="tr"]{right:16px;top:calc(16px + env(safe-area-inset-top))}
-.lv-mini[data-c="tl"]{left:16px;top:calc(16px + env(safe-area-inset-top))}
-.lv-mini.drag{opacity:.85;transition:none}
-.lv-mini-bar{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;background:#14172e;color:#fff;cursor:grab;user-select:none}
+.lv-mini{position:fixed;z-index:1000;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:#000;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(10,12,30,.4)}
+.lv-mini.free{right:auto;bottom:auto}
+.lv-mini.drag{opacity:.88;box-shadow:0 20px 50px rgba(10,12,30,.5)}
+.lv-mini-bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 8px;background:#14172e;color:#fff;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+.lv-mini.drag .lv-mini-bar{cursor:grabbing}
+.lv-grip{font-size:1rem;opacity:.6;line-height:1}
 .lv-mini-t{flex:1;font-size:.75rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lv-mini-bar button{border:0;background:rgba(255,255,255,.12);color:#fff;width:32px;height:28px;border-radius:8px;font-size:.9375rem}
+.lv-mini-bar button{border:0;background:rgba(255,255,255,.14);color:#fff;min-width:36px;height:32px;border-radius:8px;font-size:.875rem;font-weight:800}
 .lv-mini video{display:block;width:100%;aspect-ratio:4/3;background:#000}
-@media (max-width:900px){.lv-mini{width:min(300px,62vw)}.lv-mini[data-c^="b"]{bottom:calc(88px + env(safe-area-inset-bottom))}}
+@media (max-width:900px){.lv-mini:not(.free){bottom:calc(88px + env(safe-area-inset-bottom))}}
 `;
   document.head.appendChild(css);
 })();
