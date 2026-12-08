@@ -1,0 +1,16 @@
+# 통합 영어 — GitHub에 올릴 파일만 허용하는 목록
+# 기본은 전부 제외하고(*), 아래 ! 로 적은 것만 올라가요.
+# _build(동기화 스크립트)와 원본 교재·영상은 올라가지 않아요.
+/*
+!/.gitignore
+!/.gitattributes
+!/.nojekyll
+!/index.html
+!/shell.js
+!/bridge-vocab.js
+!/bridge-grammar.js
+!/manifest.webmanifest
+!/sw.js
+!/icons/
+!/vocab/
+!/grammar/

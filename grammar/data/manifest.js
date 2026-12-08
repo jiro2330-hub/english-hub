@@ -1,0 +1,2 @@
+// 작성 완료된 유닛 번호. 새 유닛을 추가하면 여기에 번호를 넣는다.
+window.AVAILABLE_UNITS = Array.from({ length: 145 }, (_, i) => i + 1).concat(Array.from({ length: 37 }, (_, i) => i + 201)).concat(Array.from({ length: 116 }, (_, i) => i + 1001)).concat(Array.from({ length: 100 }, (_, i) => i + 2001)).concat(Array.from({ length: 12 }, (_, i) => i + 1201)).concat(Array.from({ length: 12 }, (_, i) => i + 2201)).concat([301, 302, 303, 1301, 1302, 1303, 2301, 2302, 2303]);
